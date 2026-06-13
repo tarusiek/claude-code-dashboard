@@ -129,6 +129,49 @@ export function getOverview() {
   const busiest = daily.reduce<{ date: string; tokens: number; cost: number } | null>((acc, d) => (!acc || d.tokens > acc.tokens ? { date: d.date, tokens: d.tokens, cost: d.cost } : acc), null);
   const activity = { currentStreak: st.current, longestStreak: st.longest, activeDays: activeDates.length, busiestDay: busiest };
 
+  // weekday × hour punchcard (Mon-first) from message timestamps — "coding rhythm"
+  const punch: number[][] = Array.from({ length: 7 }, () => new Array(24).fill(0));
+  let punchTotal = 0;
+  for (const m of readAllSessionMeta()) {
+    for (const ts of m.user_message_timestamps || []) {
+      const d = new Date(ts);
+      if (isNaN(d.getTime())) continue;
+      const dow = (d.getDay() + 6) % 7; // 0 = Monday
+      punch[dow][d.getHours()] += 1;
+      punchTotal += 1;
+    }
+  }
+
+  // efficiency / productivity ratios from per-session meta (excludes hidden sessions)
+  const vmeta = visibleSessionMeta();
+  const rate = globalNonCacheRate(pricing);
+  const eff = vmeta.reduce(
+    (a, m) => {
+      a.sessions += 1;
+      a.tokens += (m.input_tokens || 0) + (m.output_tokens || 0);
+      a.messages += (m.user_message_count || 0) + (m.assistant_message_count || 0);
+      a.commits += m.git_commits || 0;
+      a.linesAdded += m.lines_added || 0;
+      a.linesRemoved += m.lines_removed || 0;
+      a.filesModified += m.files_modified || 0;
+      a.durationMin += m.duration_minutes || 0;
+      return a;
+    },
+    { sessions: 0, tokens: 0, messages: 0, commits: 0, linesAdded: 0, linesRemoved: 0, filesModified: 0, durationMin: 0 },
+  );
+  const effCost = eff.tokens * rate;
+  const efficiency = {
+    costPerCommit: eff.commits > 0 ? +(effCost / eff.commits).toFixed(2) : 0,
+    costPerSession: eff.sessions > 0 ? +(effCost / eff.sessions).toFixed(2) : 0,
+    tokensPerMessage: eff.messages > 0 ? Math.round(eff.tokens / eff.messages) : 0,
+    linesPerSession: eff.sessions > 0 ? Math.round((eff.linesAdded + eff.linesRemoved) / eff.sessions) : 0,
+    minutesPerSession: eff.sessions > 0 ? Math.round(eff.durationMin / eff.sessions) : 0,
+    totalCommits: eff.commits,
+    totalLinesAdded: eff.linesAdded,
+    totalLinesRemoved: eff.linesRemoved,
+    totalFilesModified: eff.filesModified,
+  };
+
   // milestone badges
   const badges = [
     cacheReadTokens >= 1e9 && { id: "cache-1b", label: "1B+ cache reads", value: `${(cacheReadTokens / 1e9).toFixed(2)}B` },
@@ -155,6 +198,9 @@ export function getOverview() {
     modelDates,
     cache: { cacheReadTokens, cacheCreationTokens, cacheHitRatio: +cacheHitRatio.toFixed(3), savingsUSD: +cacheSavings.toFixed(2), perModel: models.map((m) => ({ model: m.model, cacheRead: m.cacheReadInputTokens, cacheCreation: m.cacheCreationInputTokens })) },
     hourCounts: stats.hourCounts || {},
+    punch,
+    punchTotal,
+    efficiency,
     anomalies,
     burnRate,
     activity,

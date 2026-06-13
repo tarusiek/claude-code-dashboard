@@ -7,7 +7,7 @@ import { useT } from "@/components/LangProvider";
 import { fmtUSD, fmtCompact, fmtInt, fmtPct, fmtDate, shortModel, modelColor, cn } from "@/lib/format";
 import { downloadFile, stamp } from "@/lib/export";
 import { PageHeader, Panel, Kpi, Chip, EmptyState, ErrorState, SkeletonPanel, Skeleton, SectionLabel } from "@/components/ui";
-import { AreaTrend, StackedBars, Donut, HBars, Gauge, HourHeatmap, ChartLegend, Sparkline, CalendarHeatmap, type Series } from "@/components/charts";
+import { AreaTrend, StackedBars, Donut, HBars, Gauge, HourHeatmap, Punchcard, ChartLegend, Sparkline, CalendarHeatmap, type Series } from "@/components/charts";
 
 interface Overview {
   available: boolean;
@@ -20,6 +20,9 @@ interface Overview {
   modelDates: Record<string, number | string>[];
   cache: { cacheReadTokens: number; cacheCreationTokens: number; cacheHitRatio: number; savingsUSD: number; perModel: { model: string; cacheRead: number; cacheCreation: number }[] };
   hourCounts: Record<string, number>;
+  punch: number[][];
+  punchTotal: number;
+  efficiency: { costPerCommit: number; costPerSession: number; tokensPerMessage: number; linesPerSession: number; minutesPerSession: number; totalCommits: number; totalLinesAdded: number; totalLinesRemoved: number; totalFilesModified: number };
   anomalies: { date: string; tokens: number; cost: number; reason: string }[];
   burnRate: { avgActiveDayCostUSD: number; projectedMonthlyUSD: number };
   activity: { currentStreak: number; longestStreak: number; activeDays: number; busiestDay: { date: string; tokens: number; cost: number } | null };
@@ -137,6 +140,7 @@ function OverviewBody({ data, inRange }: { data: Overview; inRange: (d?: string 
   const donut = data.modelMix.map((m, i) => ({ name: shortModel(m.model), value: +m.cost.toFixed(2), color: modelColor(m.model, i) }));
   const totalCost = data.modelMix.reduce((s, m) => s + m.cost, 0);
   const act = data.activity;
+  const eff = data.efficiency;
 
   return (
     <>
@@ -156,6 +160,24 @@ function OverviewBody({ data, inRange }: { data: Overview; inRange: (d?: string 
           <StreakCard icon={<Calendar size={16} />} tone="info" label={t("ov.activeDays")} value={`${act.activeDays}`} unit={t("ov.days")} />
           <StreakCard icon={<Zap size={16} />} tone="accent" label={t("ov.busiestDay")} value={act.busiestDay ? fmtDate(act.busiestDay.date) : "-"} unit={act.busiestDay ? fmtCompact(act.busiestDay.tokens) : ""} />
         </div>
+      )}
+
+      {eff && (eff.totalCommits > 0 || eff.tokensPerMessage > 0) && (
+        <Panel title={t("ov.effTitle")} subtitle={t("ov.effSub")}>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            <EffTile label={t("ov.effCostCommit")} value={fmtUSD(eff.costPerCommit)} accent />
+            <EffTile label={t("ov.effCostSession")} value={fmtUSD(eff.costPerSession)} accent />
+            <EffTile label={t("ov.effTokensMsg")} value={fmtCompact(eff.tokensPerMessage)} />
+            <EffTile label={t("ov.effLinesSession")} value={fmtInt(eff.linesPerSession)} />
+            <EffTile label={t("ov.effMinSession")} value={fmtInt(eff.minutesPerSession)} />
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <Chip tone="muted"><span className="tnum text-fg">{fmtInt(eff.totalCommits)}</span> {t("ov.effCommits")}</Chip>
+            <Chip tone="ok" className="tnum">+{fmtInt(eff.totalLinesAdded)}</Chip>
+            <Chip tone="bad" className="tnum">−{fmtInt(eff.totalLinesRemoved)}</Chip>
+            <span className="text-[11px] text-fg-dim">{t("ov.effLines")}</span>
+          </div>
+        </Panel>
       )}
 
       <Panel title={t("ov.trendTitle")} subtitle={rangeDays ? t("ov.trendSubCur") : t("ov.trendSubAll")}>
@@ -239,6 +261,10 @@ function OverviewBody({ data, inRange }: { data: Overview; inRange: (d?: string 
         <CalendarHeatmap data={data.daily.map((d) => ({ date: d.date, value: d.cost }))} color="var(--color-accent)" fmt={fmtUSD} />
       </Panel>
 
+      <Panel title={t("ov.punchTitle")} subtitle={t("ov.punchSub")} right={<CalendarDays size={13} className="text-fg-dim" />}>
+        {data.punchTotal > 0 ? <Punchcard data={data.punch} /> : <EmptyState title={t("ov.punchEmpty")} />}
+      </Panel>
+
       <div className="grid gap-4 lg:grid-cols-3">
         <Panel title={t("ov.hourTitle")} subtitle={t("ov.hourSub")} className="lg:col-span-2">
           <HourHeatmap counts={data.hourCounts} />
@@ -281,6 +307,15 @@ function StreakCard({ icon, tone, label, value, unit }: { icon: React.ReactNode;
           {unit && <span className="truncate text-[11px] text-fg-muted">{unit}</span>}
         </div>
       </div>
+    </div>
+  );
+}
+
+function EffTile({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
+  return (
+    <div className="rounded-xl border border-line bg-surface-2 p-3.5">
+      <div className="text-[10.5px] font-medium uppercase tracking-wide text-fg-dim">{label}</div>
+      <div className={cn("tnum mt-1.5 text-lg font-semibold", accent ? "text-accent" : "text-fg")}>{value}</div>
     </div>
   );
 }

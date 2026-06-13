@@ -102,6 +102,17 @@ export default function InsightsPage() {
         .map((s) => ({ label: s.cmd, value: s.count })),
     [data],
   );
+  const sessionTypes = useMemo(
+    () =>
+      Object.entries(data?.sessionTypes || {})
+        .sort((a, b) => b[1] - a[1])
+        .map(([label, value], i) => ({
+          label: label.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
+          value,
+          color: DIST_COLORS[i % DIST_COLORS.length],
+        })),
+    [data],
+  );
 
   if (isLoading) {
     return (
@@ -167,7 +178,7 @@ export default function InsightsPage() {
                 data={outcomeSlices.slices}
                 height={200}
                 fmt={(v) => fmtInt(v)}
-                centerLabel="sesje"
+                centerLabel={t("chart.sessions")}
                 centerValue={fmtInt(outcomeSlices.total)}
               />
               <div className="mt-3">
@@ -216,6 +227,15 @@ export default function InsightsPage() {
           </div>
         </Panel>
       </div>
+
+      {/* Session types */}
+      <Panel title={t("in.sessionTypes")} subtitle={t("in.sessionTypesSub")} right={<MessageSquare size={14} className="text-fg-dim" />}>
+        {sessionTypes.length === 0 ? (
+          <EmptyState title={t("in.noSessionTypes")} />
+        ) : (
+          <HBars data={sessionTypes} fmt={(v) => fmtInt(v)} />
+        )}
+      </Panel>
 
       {/* Row 2: Top friction (wide) / Errors */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">

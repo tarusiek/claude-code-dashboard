@@ -14,6 +14,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import { cn } from "@/lib/format";
+import { useLang, useT } from "@/components/LangProvider";
 
 const AXIS = { fill: "#6d7886", fontSize: 10, fontFamily: "var(--font-mono)" };
 const GRID = "#222c3a";
@@ -232,6 +233,7 @@ export function Gauge({ value, label, color = "#2dd4bf", size = 160 }: { value: 
 
 /** Hour-of-day intensity strip (0..23). */
 export function HourHeatmap({ counts }: { counts: Record<string, number> }) {
+  const t = useT();
   const hours = Array.from({ length: 24 }, (_, h) => counts[String(h)] || 0);
   const max = Math.max(1, ...hours);
   return (
@@ -244,7 +246,7 @@ export function HourHeatmap({ counts }: { counts: Record<string, number> }) {
               <div
                 className="aspect-square rounded-sm ring-1 ring-inset ring-line"
                 style={{ backgroundColor: c === 0 ? "#12171f" : `rgba(45,212,191,${0.12 + intensity * 0.78})` }}
-                title={`${h}:00 - ${c} sesji`}
+                title={`${String(h).padStart(2, "0")}:00 · ${c} ${t("chart.sessions")}`}
               />
             </div>
           );
@@ -256,6 +258,42 @@ export function HourHeatmap({ counts }: { counts: Record<string, number> }) {
         <span>12h</span>
         <span>18h</span>
         <span>23h</span>
+      </div>
+    </div>
+  );
+}
+
+/** Weekday (Mon-first rows) × hour (cols) intensity grid — "coding rhythm". */
+export function Punchcard({ data }: { data: number[][] }) {
+  const { lang } = useLang();
+  const t = useT();
+  const dayFmt = new Intl.DateTimeFormat(lang, { weekday: "short" });
+  // 2021-03-01 is a Monday → label rows Mon..Sun
+  const days = Array.from({ length: 7 }, (_, i) => dayFmt.format(new Date(2021, 2, 1 + i)));
+  const max = Math.max(1, ...data.flat());
+  return (
+    <div className="overflow-x-auto">
+      <div className="min-w-[460px]">
+        <div className="flex flex-col gap-[3px]">
+          {data.map((row, d) => (
+            <div key={d} className="flex items-center gap-2">
+              <span className="w-8 shrink-0 text-right text-[9px] uppercase tracking-wide text-fg-dim">{days[d]}</span>
+              <div className="grid flex-1 grid-cols-24 gap-[3px]">
+                {row.map((c, h) => (
+                  <div
+                    key={h}
+                    className="aspect-square rounded-[2px] ring-1 ring-inset ring-line/40"
+                    style={c > 0 ? { backgroundColor: "var(--color-accent)", opacity: 0.15 + 0.85 * (c / max) } : { backgroundColor: "#12171f" }}
+                    title={`${days[d]} ${String(h).padStart(2, "0")}:00 · ${c} ${t("chart.sessions")}`}
+                  />
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="mt-1.5 flex justify-between pl-10 text-[9px] tnum text-fg-dim">
+          <span>00h</span><span>06h</span><span>12h</span><span>18h</span><span>23h</span>
+        </div>
       </div>
     </div>
   );
@@ -279,6 +317,8 @@ export function Sparkline({ data, color = "#2dd4bf", height = 34 }: { data: numb
 
 /** GitHub-style yearly activity calendar (last ~53 weeks). */
 export function CalendarHeatmap({ data, color = "#2dd4bf", fmt }: { data: { date: string; value: number }[]; color?: string; fmt?: (v: number) => string }) {
+  const { lang } = useLang();
+  const t = useT();
   const map = new Map(data.map((d) => [d.date.slice(0, 10), d.value]));
   const max = Math.max(1, ...data.map((d) => d.value));
   const toKey = (dt: Date) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
@@ -301,7 +341,8 @@ export function CalendarHeatmap({ data, color = "#2dd4bf", fmt }: { data: { date
     weeks.push(col);
   }
 
-  const MONTHS = ["sty", "lut", "mar", "kwi", "maj", "cze", "lip", "sie", "wrz", "paź", "lis", "gru"];
+  const monthFmt = new Intl.DateTimeFormat(lang, { month: "short" });
+  const MONTHS = Array.from({ length: 12 }, (_, m) => monthFmt.format(new Date(2021, m, 1)));
 
   return (
     <div className="overflow-x-auto">
@@ -331,11 +372,11 @@ export function CalendarHeatmap({ data, color = "#2dd4bf", fmt }: { data: { date
         ))}
       </div>
       <div className="mt-2 flex items-center justify-end gap-1.5 text-[9px] text-fg-dim">
-        <span>mniej</span>
+        <span>{t("chart.less")}</span>
         {[0.12, 0.35, 0.6, 1].map((o) => (
           <span key={o} className="h-[10px] w-[10px] rounded-[2px]" style={{ backgroundColor: color, opacity: o }} />
         ))}
-        <span>więcej</span>
+        <span>{t("chart.more")}</span>
       </div>
     </div>
   );

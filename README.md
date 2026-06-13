@@ -29,6 +29,8 @@ Claude Code quietly writes a rich trove of data to `~/.claude` — every session
 
 - 📊 **Overview** — lifetime spend, tokens, sessions, cache savings; daily activity & cost trends; period-over-period deltas with sparklines.
 - 🔥 **Streaks & activity** — current streak, longest streak, active days, busiest day, plus a GitHub-style yearly activity calendar.
+- ⏱️ **Coding rhythm** — a weekday × hour punchcard that shows exactly *when* you ship, built from your message timestamps.
+- ⚡ **Efficiency metrics** — cost per commit, cost per session, tokens per message, lines per session and minutes per session, so you can see output per dollar at a glance.
 - 💬 **Sessions** — every session with computed cost and a quality outcome. **Pin** the important ones, **hide** the junk (auto-detected), bulk-select, and export to CSV.
 - 📁 **Projects** — cost attribution per project, code-delivery signals, tool usage. Click through to a per-project deep dive. Detects *every* project — even ones Claude never aggregated.
 - 🏆 **Model leaderboard** — rank models by spend and effective `$ / 1M tokens` (cache-aware) to see which model gives you the most for your money.
