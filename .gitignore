@@ -24,6 +24,9 @@
 .DS_Store
 *.pem
 
+# dashboard-owned local data (ideas, notes, pricing overrides)
+/.data/
+
 # debug
 npm-debug.log*
 yarn-debug.log*

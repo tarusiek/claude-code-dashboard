@@ -1,26 +1,85 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* "Comfortable dark" — softer, more spacious, eye-friendly. Dark-locked. */
+@theme {
+  --color-base: #0e1117;
+  --color-surface: #161c26;
+  --color-surface-2: #12171f;
+  --color-surface-3: #1c2433;
+  --color-line: #232c3a;
+  --color-line-strong: #303c4d;
+  --color-fg: #e9eef4;
+  --color-fg-muted: #aeb9c6;
+  --color-fg-dim: #6d7886;
+  --color-accent: #2dd4bf;
+  --color-accent-2: #38bdf8;
+  --color-accent-dim: #0f766e;
+  --color-ok: #4ade80;
+  --color-warn: #fbbf24;
+  --color-bad: #fb7185;
+  --color-info: #60a5fa;
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, "JetBrains Mono", monospace;
+
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.25), 0 4px 16px rgba(0, 0, 0, 0.22);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+html {
+  color-scheme: dark;
+  background: var(--color-base);
+  font-size: 16px;
 }
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* density: compact scales rem-based spacing/type down uniformly */
+html[data-density="compact"] {
+  font-size: 14px;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background:
+    radial-gradient(1200px 700px at 78% -8%, rgba(45, 212, 191, 0.05), transparent 60%),
+    radial-gradient(900px 600px at 10% 0%, rgba(56, 189, 248, 0.04), transparent 55%),
+    var(--color-base);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* tabular figures for data/numerics */
+.tnum {
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
+}
+
+.card-soft {
+  box-shadow: var(--shadow-soft);
+}
+
+/* soft scrollbar */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #2e3a4a transparent;
+}
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-thumb { background: #2e3a4a; border-radius: 8px; }
+*::-webkit-scrollbar-thumb:hover { background: #3c4a5e; }
+
+@keyframes shimmer { 100% { transform: translateX(100%); } }
+@keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+@keyframes fade-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+.skeleton { position: relative; overflow: hidden; background: var(--color-surface-3); }
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.05), transparent);
+  animation: shimmer 1.5s infinite;
+}
+.pulse { animation: pulse-dot 1.8s ease-in-out infinite; }
+.fade-up { animation: fade-up 0.35s ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after, .pulse, .fade-up { animation: none !important; }
 }

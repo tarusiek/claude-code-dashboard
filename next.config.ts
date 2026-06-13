@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Emit a minimal, self-contained server build for easy self-hosting / Docker.
+  output: "standalone",
 };
 
 export default nextConfig;
